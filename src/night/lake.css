@@ -1,0 +1,488 @@
+:root {
+    color-scheme: dark;
+    --paper: #fff1cf;
+    --gold: #ffdc9b;
+    --type: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --safe: max(0px, env(safe-area-inset-top));
+    --floor: max(env(safe-area-inset-bottom), 3.5vh);
+}
+* { box-sizing: border-box }
+html, body, #root, main { width: 100%; height: 100%; margin: 0; overflow: hidden }
+body { font-family: var(--type); color: var(--paper); background: #03133c; -webkit-tap-highlight-color: transparent }
+main { position: relative; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: none }
+button {
+    color: inherit;
+    background: none;
+    font: inherit;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    transition: background .25s, box-shadow .3s, transform .25s, border-color .25s;
+}
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px }
+button:active { transform: scale(.95) }
+button svg { width: 50%; height: auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6 }
+#lake, #lake img, #lake::after, #night > canvas, #lake canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#lake { isolation: isolate; background: linear-gradient(#011039, #06235e 54%, #183974 72%, #01163f 78%, #030f2c) }
+#lake::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: radial-gradient(ellipse min(39vh, 46vw) 40% at 50% 62%, #000923df 0%, #000a2299 41%, transparent 85%);
+}
+#lake::after {
+    content: "";
+    background: radial-gradient(ellipse 85% 84% at 50% 45%, transparent 53%, #00113255),
+                linear-gradient(transparent 80%, #00091d52);
+}
+#lake img { object-fit: fill }
+#night > canvas { mix-blend-mode: screen }
+#tree { position: absolute; inset: 23% 0 16%; width: 100%; cursor: grab; touch-action: none }
+#tree:focus-visible { outline-offset: -4px }
+#tree:active { cursor: grabbing; transform: none }
+header {
+    position: absolute;
+    z-index: 2;
+    inset: calc(var(--safe) + clamp(20px, 3.7vh, 54px)) max(3.5vw, env(safe-area-inset-right)) auto max(3.5vw, env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+}
+.symbols { position: absolute; pointer-events: none }
+#lake picture { position: absolute; inset: 0; isolation: isolate }
+/* Preserve the circular moon and keep the ice arch inside the frame on tall screens. */
+#lake .iceberg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    --moon: 20.5% 34.3%;
+    --painting: url(/assets/iceberg.webp);
+    --radius: max(4vw, 6.8vh);
+    background: var(--painting) var(--moon) / auto 100% no-repeat;
+    -webkit-mask-image: radial-gradient(circle at var(--moon), black var(--radius), transparent calc(var(--radius) * 1.45));
+    mask-image: radial-gradient(circle at var(--moon), black var(--radius), transparent calc(var(--radius) * 1.45));
+}
+@media (max-aspect-ratio: 13/10) {
+    #lake .iceberg::after {
+        --moon: 16.4% 35.9%;
+        --painting: url(/assets/iceberg-square.webp);
+        --radius: max(5.8vw, 5.8vh);
+    }
+}
+@media (max-aspect-ratio: 7/10) {
+    #lake .iceberg::after {
+        --moon: 15.1% 38.6%;
+        --painting: url(/assets/iceberg-portrait.webp);
+        --radius: max(6.6vw, 3.9vh);
+    }
+}
+#cities { position: relative; pointer-events: auto; color: var(--paper) }
+#city-button {
+    min-height: 44px;
+    text-align: left;
+    white-space: nowrap;
+    border-radius: 10px;
+    transition: color .25s, filter .25s;
+}
+.mark { width: 44px; height: 44px; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round }
+.signature { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 600; letter-spacing: .14em; line-height: 1.12 }
+.signature small { display: block; margin-top: 7px; font: 10px/1 Georgia, serif; letter-spacing: .38em; color: #ffe6b6e8 }
+.signature .chevron { width: 19px; height: 19px; margin-left: -4px; color: var(--gold); transition: transform .25s }
+.signature[aria-expanded=true] .chevron { transform: rotate(180deg) }
+.signature[aria-expanded=true], .signature:hover { color: #fff9e9; filter: drop-shadow(0 0 6px #ffc55c55) }
+#city-list, .load-error:not(:empty) {
+    position: absolute;
+    inset: calc(100% + 14px) auto auto 0;
+    width: 228px;
+    max-width: 88vw;
+    padding: 8px;
+    border: 1px solid #eed6a650;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #142f54e6, #021439ed);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 12px 50px #000a2a69, inset 0 0 32px #7798e010;
+    animation: unveil .22s ease-out;
+    transform-origin: 25% 0;
+}
+#city-list {
+    overflow-y: auto;
+    max-height: calc(90vh - 70px - var(--safe));
+    max-height: calc(90dvh - 70px - var(--safe));
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+#city-list a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    position: relative;
+    padding: 0 12px;
+    height: clamp(48px, 6.6vh, 60px);
+    color: #f7f4ea;
+    border-radius: 13px;
+    letter-spacing: .14em;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: 600;
+    transition: background .2s, color .2s;
+}
+#city-list [data-city="arctic"] { margin-top: 9px }
+#city-list [data-city="arctic"]::before {
+    content: "";
+    position: absolute;
+    inset: -5px 10px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e0cb9d55, transparent);
+}
+#city-list .mark { width: 33px; height: 33px; color: #f7deaf }
+#city-list small { font: 13px var(--type); color: #c5d0e7 }
+#city-list a[aria-current] { color: #ffdfa0; background: linear-gradient(120deg, #eabd6e2e, #eabd6e0d); box-shadow: inset 0 0 0 1px #f5d99433 }
+#city-list a[aria-current] small { color: #ffe5b9 }
+#city-list a[aria-current]::after {
+    content: "";
+    width: 10px;
+    height: 5px;
+    transform: rotate(-45deg);
+    border: solid var(--gold);
+    border-width: 0 0 1.6px 1.6px;
+    margin-left: auto;
+}
+#city-list a:focus-visible { outline: 1px solid var(--gold); outline-offset: -2px }
+@media (hover: hover) {
+    #city-list a:not([aria-current]):hover { background: #c1d8ff14 }
+}
+#cities .load-error:not(:empty) { padding: 14px 18px; font-size: 14px }
+@keyframes unveil { from { opacity: 0; transform: translateY(-5px) scale(.97) } }
+.tools { display: flex; gap: 14px; pointer-events: auto }
+.tools button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #d6e3ff54;
+    background: #bddcff0b;
+    border-radius: 50%;
+}
+#sky-switch[aria-pressed=true] {
+    color: #a0ffe0;
+    background: linear-gradient(150deg, #98ffe52b, #7b67ff26);
+    border-color: #96eed5a6;
+    box-shadow: 0 0 18px #41f3c123;
+}
+#sky-switch svg { stroke-width: 1.45 }
+.tools button[hidden], #expand:not(.active) path + path, #expand.active path:first-child, #sound[aria-pressed=true] svg { display: none }
+.equalizer:not([hidden]) { height: 18px; display: flex; gap: 2.5px; align-items: center }
+.equalizer i { display: block; width: 2px; height: 100%; border-radius: 2px; background: var(--gold); animation: beats .72s infinite alternate ease-in-out }
+.equalizer i:nth-child(2n) { animation-delay: -.43s }
+.equalizer i:nth-child(3) { animation-delay: -.17s }
+.equalizer i:nth-child(5) { animation-delay: -.3s }
+@keyframes beats { from { transform: scaleY(.2) } to { transform: scaleY(1) } }
+
+.greeting {
+    position: absolute;
+    inset: calc(4% + var(--safe)) 0 auto;
+    text-align: center;
+    pointer-events: none;
+    transform-origin: 50% 0;
+}
+h1 { margin: 0; line-height: 0 }
+#replay { display: block; margin: auto; width: min(61vh, 51vw); color: #ffe7b5; opacity: 1 }
+#replay:enabled { pointer-events: auto }
+#handwriting {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke: none;
+    fill: var(--gold);
+    filter: drop-shadow(0 1px 3px #011538ba) drop-shadow(0 0 10px #ffaf394f);
+}
+#divider {
+    display: block;
+    margin: .55vh auto 0;
+    width: min(28vh, 47vw);
+    height: auto;
+    fill: var(--gold);
+    filter: drop-shadow(0 0 5px #ffbc5588);
+    opacity: 0;
+}
+#skip {
+    position: absolute;
+    bottom: var(--floor);
+    left: 50%;
+    margin-left: -60px;
+    width: 120px;
+    height: 44px;
+    color: #faebcecf;
+    font: 13px "PingFang SC", system-ui, sans-serif;
+    letter-spacing: .17em;
+    gap: .38em;
+    text-shadow: 0 1px 5px #000b2c;
+}
+#skip:hover { color: #fff0bf }
+#skip svg { width: 16px }
+#skip[hidden] { display: none }
+#tree:disabled { pointer-events: none }
+#sky-switch:disabled { opacity: .46; cursor: default }
+.actions { position: absolute; inset: auto 0 var(--floor); text-align: center; pointer-events: none; transition: opacity .55s }
+main:not([data-stage="ready"]) .actions { opacity: 0; visibility: hidden; transition: none }
+#wish, .send {
+    pointer-events: auto;
+    height: clamp(46px, 6.1vh, 64px);
+    min-width: clamp(178px, 22vh, 236px);
+    padding: 0 1.9em 0 1.75em;
+    gap: .67em;
+    border-radius: 40px;
+    font-size: clamp(17px, 2.1vh, 22px);
+    font-weight: 600;
+    letter-spacing: .22em;
+    background: linear-gradient(125deg, #634c356e, #1427489e 55%, #4d3c3069), #0b183776;
+    border: 1px solid #ffda93cc;
+    box-shadow: 0 0 20px #ffc5721c, inset 0 0 14px #fff2c81c;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    text-shadow: 0 0 9px #f8c8817d;
+}
+#wish svg { width: 1.32em; color: var(--gold); filter: drop-shadow(0 0 5px #ffb3377d) }
+.actions p { margin: clamp(10px, 1.7vh, 20px) 0 0; font: 400 clamp(12px, 1.5vh, 16px)/1.3 "PingFang SC", system-ui, sans-serif; color: #e5ecffcc; letter-spacing: .17em; text-shadow: 0 1px 4px #031236 }
+.actions p span { margin: 0 .78em }
+#message {
+    position: absolute;
+    inset: auto 5% 0;
+    line-height: 1.3;
+    text-align: center;
+    opacity: 0;
+    transition: opacity .6s, transform .6s;
+    transform: translateY(8px);
+    font-size: clamp(13px, 1.72vh, 19px);
+    font-weight: 600;
+    color: var(--paper);
+    letter-spacing: .2em;
+    pointer-events: none;
+    text-shadow: 0 1px 5px #001236, 0 0 16px #ba721a;
+}
+#message.show { opacity: 1; transform: none }
+#message.show + p { visibility: hidden }
+dialog {
+    color: var(--paper);
+    background: linear-gradient(155deg, #142d57f7, #031536f7);
+    border: 1px solid #eac5917a;
+    border-radius: 24px;
+    text-align: center;
+    padding: 0;
+    width: min(384px, 89vw);
+    max-height: 92dvh;
+    box-shadow: 0 22px 100px #000c2c8c, inset 0 0 34px #b6c7f414;
+}
+dialog[open] { animation: open .32s ease-out }
+dialog::backdrop { background: #00092299; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+@keyframes open { from { opacity: 0; transform: translateY(10px) scale(.97) } }
+#writing { padding: 28px 27px 32px }
+.close { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; border-radius: 50% }
+.ornament { color: var(--gold); font: 26px/1 Georgia, serif; text-shadow: 0 0 16px #ffce72 }
+h2 { font-size: 25px; margin: 10px 0 22px; letter-spacing: .24em; text-indent: .24em; font-weight: 500 }
+.letter { position: relative; display: block }
+textarea {
+    display: block;
+    resize: none;
+    width: 100%;
+    height: 134px;
+    font: 16px/1.6 "PingFang SC", system-ui, sans-serif;
+    padding: 14px 16px 26px;
+    color: white;
+    background: #000f2e99;
+    border-radius: 12px;
+    border: 1px solid #d9c08e54;
+    outline: none;
+}
+textarea:focus { border-color: #ffd596ba }
+textarea::placeholder { color: #bccbe0ad }
+#count { position: absolute; bottom: 10px; right: 14px; font: 12px system-ui; color: #b8c3db }
+#writing p { font: 12px system-ui; color: #becde2; margin: 12px 0 22px }
+#writing .send { height: 48px; min-width: 158px; font-size: 16px; padding: 0 0 0 .2em }
+.send:disabled { opacity: .45; cursor: default }
+@media (hover: hover) {
+    .tools button:hover, .close:hover { background: #e8f2ff25; border-color: #ffdf9d9c }
+    #wish:hover, .send:enabled:hover { box-shadow: 0 0 26px #f5b83e4f, inset 0 0 25px #ffc6724f; transform: translateY(-2px) }
+}
+@media (max-aspect-ratio: 6/5) {
+    #replay { width: min(72vw, 56vh) }
+    .greeting { top: calc(max(8%, 77px) + var(--safe)) }
+}
+@media (max-aspect-ratio: 7/10), (max-width: 680px) and (orientation: portrait) {
+    .greeting { top: max(calc(10.4% + var(--safe)), calc(75px + var(--safe))) }
+    #replay { width: min(83vw, 55vh) }
+}
+@media (max-width: 960px), (max-height: 585px) {
+    header { top: calc(2.6vh + var(--safe)); left: max(5vw, env(safe-area-inset-left)); right: max(5vw, env(safe-area-inset-right)) }
+    .signature { font-size: 14px; gap: 7px }
+    .signature small { font-size: 8px; margin-top: 5px }
+    .signature .mark { width: 34px; height: 34px }
+    .signature .chevron { width: 17px; height: 17px }
+    #city-list { top: calc(100% + 7px); width: 210px }
+    #city-list a { padding: 0 9px; font-size: 16px }
+    .tools button { width: 38px; height: 38px }
+    .tools { gap: 11px }
+}
+@media (max-height: 630px) {
+    .actions { bottom: max(2vh, env(safe-area-inset-bottom)) }
+    .actions p { margin-top: 7px; font-size: 11px }
+    #wish { height: 40px; min-width: 146px; font-size: 15px }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .greeting { top: 3.5% }
+    #replay { width: min(62vh, 52vw) }
+    .actions p, #message { display: none }
+    #wish { height: 35px; min-width: 126px; font-size: 14px }
+    .signature small { display: none }
+    #city-list { top: calc(100% + 4px); max-height: calc(100dvh - 68px - var(--safe)); padding: 5px }
+    #city-list:not([hidden]) { width: min(394px, 92vw); display: grid; grid-template-columns: 1fr 1fr; gap: 1px 4px }
+    #city-list a { height: 44px; gap: 9px }
+    #city-list [data-city="arctic"] { margin-top: 0 }
+    #city-list [data-city="arctic"]::before { display: none }
+    #writing { padding: 16px 22px }
+    .ornament { display: none }
+    h2 { margin: 0 0 12px; font-size: 21px }
+    textarea { height: 94px }
+    form p { margin: 9px 0 13px }
+    #writing .send { height: 40px }
+}
+@media (max-width: 790px) and (orientation: landscape) {
+    .signature .place span, .signature small { display: none }
+    #replay { width: min(56vh, 44vw) }
+    header { left: max(3.5vw, env(safe-area-inset-left)); right: max(3.5vw, env(safe-area-inset-right)) }
+}
+@media (max-width: 470px) and (orientation: landscape) {
+    .signature .mark { display: none }
+    .tools { gap: 6px }
+    .tools button { width: 34px; height: 34px }
+}
+@media (max-width: 370px), (max-width: 550px) and (orientation: landscape) {
+    .tools { gap: 5px }
+    .tools button { width: 34px; height: 34px }
+    .signature { gap: 5px; font-size: 13px }
+}
+@media (max-width: 495px) and (orientation: landscape) {
+    .greeting { right: 11vw }
+    #replay { width: 34vw }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important }
+}
+.written h1, .written #divider { visibility: hidden; opacity: 0 }
+.wish-line {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    margin: auto;
+    max-width: min(80vw, 76vh);
+    padding: 0 10px;
+    text-shadow: 0 0 14px #ffac48;
+    font-size: min(6vw, 4.2vh);
+    line-height: 1.55;
+    letter-spacing: .13em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    animation: sent 6s both ease-in-out;
+}
+.wish-line.long { font-size: min(4.1vw, 2.47vh) }
+@keyframes sent {
+    0%, 100% { opacity: 0; transform: translateY(8px) }
+    18%, 88% { opacity: 1; transform: none }
+}
+
+
+/* Keep the original city shoreline in front of the snowy eastern ridge. */
+#lake .cityscape {
+    background: url(/assets/hd/arctic.webp) center bottom / 100% 100% no-repeat;
+}
+#lake .cityscape img { opacity: 0 }
+#lake canvas.landmarks { mix-blend-mode: normal }
+#lake canvas.landmarks:not([data-ready]) { display: none }
+@media (max-aspect-ratio: 13/10) {
+    #lake .cityscape { background-image: url(/assets/arctic-square.webp); background-size: 100% 108% }
+}
+@media (max-aspect-ratio: 7/10) {
+    #lake .cityscape { background: url(/assets/arctic-portrait.webp) center top / 100% 102.4% no-repeat }
+}
+/* High-density detail over the original sky. Use the same register as the
+   corresponding photograph and feather only the open sky and water edges. */
+#lake .arctic::after,
+#lake .cityscape::before,
+#lake .iceberg::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 38.098%;
+    height: 67.694%;
+    background: url(/assets/hd/arctic-right.webp) right bottom / 100% 100% no-repeat;
+    mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(transparent, #000 12%);
+    mask-composite: intersect;
+}
+#lake .iceberg::before {
+    z-index: 1;
+    width: 100%;
+    background: url(/assets/hd/iceberg-left.webp) left bottom / 38.098% 100% no-repeat,
+        url(/assets/hd/iceberg-right.webp) right bottom / 38.098% 100% no-repeat;
+    mask-image: linear-gradient(to right, #000 29%, transparent 38%, transparent 62%, #000 71%),
+        linear-gradient(transparent 4%, #000 15%);
+}
+#lake .iceberg::after { z-index: 2 }
+@media (max-aspect-ratio: 13/10) {
+    #lake .arctic::after, #lake .cityscape::before, #lake .iceberg::before {
+        width: 100%;
+        height: 60.287%;
+        background-image: url(/assets/hd/arctic-square.webp);
+        mask-image: linear-gradient(transparent, #000 15%);
+    }
+    #lake .iceberg::before {
+        height: 55.821%;
+        background: url(/assets/hd/iceberg-square.webp) center bottom / 100% 100% no-repeat;
+    }
+}
+@media (max-aspect-ratio: 7/10) {
+    #lake .arctic::after, #lake .cityscape::before {
+        bottom: -2.4%;
+        height: 51.577%;
+        background-image: url(/assets/hd/arctic-portrait.webp);
+    }
+    #lake .iceberg::before {
+        height: 56.280%;
+        background-image: url(/assets/hd/iceberg-portrait.webp);
+    }
+}
+#lake[data-city]:not([data-city="iceberg"])::before {
+    background: radial-gradient(ellipse 19% 41% at 54% 56%, #03122699, transparent 93%);
+}
+#lake[data-city]:not([data-city="iceberg"])::after {
+    background: radial-gradient(ellipse 50% 54% at 36% 37%, #551b5a2b, transparent 88%),
+        linear-gradient(transparent 78%, #010a2357);
+}
+#lake[data-city]:not([data-city="iceberg"]) ~ header .tools button { background-color: #00133175; box-shadow: 0 2px 14px #00153550 }
+/* Line up all three photographed horizons with the reflection canvas. */
+@media (max-aspect-ratio: 13/10) {
+    #lake .arctic img { height: 108%; top: -8% }
+}
+@media (max-aspect-ratio: 7/10) {
+    #lake .arctic img { height: 102.4%; top: 0 }
+}
+@media (min-aspect-ratio: 13/10) {
+    #lake[data-city]:not([data-city="iceberg"]) ~ .greeting {
+        inset: 35.2% auto auto 5.6%;
+        width: 37.4%;
+    }
+    #lake:not([data-city="arctic"]):not([data-city="iceberg"]) ~ .greeting { top: min(21%, calc(33% - 6.9vw)) }
+    #lake[data-city]:not([data-city="iceberg"]) ~ .greeting #replay { width: min(34.8vw, 73vh) }
+    #lake[data-city]:not([data-city="iceberg"]) ~ .greeting #divider { width: min(16vw, 32vh); margin-top: 1.5vh }
+    #lake[data-city]:not([data-city="iceberg"]) ~ #tree { top: 11% }
+    #lake[data-city]:not([data-city="iceberg"]) ~ .actions { left: 2%; right: 53.4% }
+    #lake[data-city]:not([data-city="iceberg"]) ~ .greeting .wish-line { font-size: min(2.2vw, 3.8vh); line-height: 1.65 }
+    #lake[data-city]:not([data-city="iceberg"]) ~ .greeting .wish-line.long { font-size: min(1.52vw, 2.4vh) }
+}
